@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Big Dutchman — Weekly Report Generator</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bd-orange: #E8680A;
+    --bd-dark: #1A1A1A;
+    --bd-mid: #888;
+    --bd-green: #5A9B3C;
+    --radius: 10px;
+  }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #EFEFEF; color: var(--bd-dark); min-height: 100vh; }
+
+  .header {
+    background: var(--bd-orange);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .header-brand { display: flex; align-items: center; gap: 12px; color: white; font-size: 17px; font-weight: 700; }
+  .header-logo { width: 36px; height: 36px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .header-sub { color: rgba(255,255,255,0.85); font-size: 13px; font-weight: 400; }
+
+  .container { max-width: 780px; margin: 32px auto; padding: 0 20px 60px; }
+
+  .card { background: white; border-radius: var(--radius); box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 20px; overflow: hidden; }
+  .card-header { background: var(--bd-dark); color: white; padding: 14px 20px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 24px 20px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--bd-mid); text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input { border: 1.5px solid #DDD; border-radius: 6px; padding: 10px 12px; font-size: 14px; outline: none; transition: border-color 0.15s; }
+  .field input:focus { border-color: var(--bd-orange); }
+
+  /* Progress */
+  .progress-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .progress-row { display: flex; align-items: center; gap: 12px; }
+  .progress-row input[type=range] { flex: 1; -webkit-appearance: none; height: 6px; border-radius: 3px; background: #DDD; outline: none; border: none; padding: 0; }
+  .progress-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--bd-orange); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+  .pct-badge { font-size: 22px; font-weight: 700; color: var(--bd-orange); min-width: 60px; text-align: right; }
+  .progress-bar-preview { height: 8px; border-radius: 4px; background: #EEE; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--bd-green), #7DC559); border-radius: 4px; transition: width 0.2s; }
+
+  /* Photo upload */
+  .photo-zone { border: 2px dashed #CCC; border-radius: var(--radius); padding: 28px 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: #FAFAFA; }
+  .photo-zone:hover, .photo-zone.drag-over { border-color: var(--bd-orange); background: #FFF5EE; }
+  .photo-zone input { display: none; }
+  .photo-zone .upload-icon { font-size: 36px; margin-bottom: 8px; }
+  .photo-zone .upload-text { font-size: 14px; color: var(--bd-mid); }
+  .photo-zone .upload-text strong { color: var(--bd-orange); }
+  .photo-zone .upload-limit { font-size: 12px; color: #AAA; margin-top: 4px; }
+
+  .photo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+  .photo-thumb { position: relative; aspect-ratio: 4/3; border-radius: 6px; overflow: hidden; background: #EEE; }
+  .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-thumb .slide-label { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.55); color: white; font-size: 10px; text-align: center; padding: 3px; font-weight: 600; }
+  .photo-thumb .remove-btn { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.6); color: white; border: none; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .photo-count-bar { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+  .photo-count-text { font-size: 13px; color: var(--bd-mid); }
+  .photo-slots { display: flex; gap: 4px; }
+  .slot { width: 18px; height: 6px; border-radius: 3px; background: #DDD; transition: background 0.2s; }
+  .slot.filled { background: var(--bd-orange); }
+
+  /* Slide map */
+  .slide-map { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+  .slide-chip { background: #F5F5F5; border-radius: 6px; padding: 6px 8px; text-align: center; font-size: 10px; color: #777; border: 1.5px solid transparent; transition: all 0.2s; }
+  .slide-chip.active { background: #FFF3E8; border-color: var(--bd-orange); color: var(--bd-orange); }
+  .slide-chip .chip-num { font-weight: 700; font-size: 12px; color: inherit; }
+
+  /* Bullets */
+  .ai-hint { background: #FFF5EE; border: 1px solid #FFD4B0; border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: #8B4513; display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .bullet-list { display: flex; flex-direction: column; gap: 10px; }
+  .bullet-item { display: flex; align-items: flex-start; gap: 10px; }
+  .bullet-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--bd-orange); margin-top: 12px; flex-shrink: 0; }
+  .bullet-item textarea { flex: 1; border: 1.5px solid #DDD; border-radius: 6px; padding: 10px 12px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 52px; outline: none; transition: border-color 0.15s; }
+  .bullet-item textarea:focus { border-color: var(--bd-orange); }
+  .bullet-item .remove-bullet { width: 28px; height: 28px; border-radius: 50%; background: #F5F5F5; color: #AAA; border: none; cursor: pointer; font-size: 14px; margin-top: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .bullet-item .remove-bullet:hover { background: #FFE5D9; color: var(--bd-orange); }
+  .add-bullet-btn { display: flex; align-items: center; gap: 6px; background: none; border: 1.5px dashed #CCC; color: var(--bd-mid); border-radius: 6px; padding: 9px 16px; font-size: 13px; cursor: pointer; margin-top: 4px; transition: all 0.15s; width: 100%; justify-content: center; }
+  .add-bullet-btn:hover { border-color: var(--bd-orange); color: var(--bd-orange); }
+
+  /* Generate */
+  .generate-btn { width: 100%; padding: 16px; background: var(--bd-orange); color: white; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s; box-shadow: 0 3px 12px rgba(232,104,10,0.3); }
+  .generate-btn:hover { background: #D05C00; transform: translateY(-1px); }
+  .generate-btn:disabled { background: #CCC; cursor: not-allowed; transform: none; box-shadow: none; }
+  .status-msg { text-align: center; padding: 14px; border-radius: var(--radius); font-size: 14px; font-weight: 500; margin-top: 14px; display: none; }
+  .status-msg.loading { display: block; background: #FFF5EE; color: var(--bd-orange); border: 1px solid #FFD4B0; }
+  .status-msg.success { display: block; background: #F0FBF0; color: #2D7A2D; border: 1px solid #A8DDA8; }
+  .status-msg.error { display: block; background: #FFF0F0; color: #C0392B; border: 1px solid #F5BCBC; }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(232,104,10,0.3); border-top-color: var(--bd-orange); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .photo-grid { grid-template-columns: repeat(4, 1fr); }
+    .slide-map { grid-template-columns: repeat(5, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">
+    <div class="header-logo">🥚</div>
+    <div>
+      <div>Weekly Report Generator</div>
+      <div class="header-sub">Big Dutchman — Electrical Engineering</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Report Info -->
+  <div class="card">
+    <div class="card-header">📋 ข้อมูล Report</div>
+    <div class="card-body">
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="field"><label>Week No.</label><input type="number" id="week_no" value="26" min="1" max="52"></div>
+        <div class="field"><label>วันที่ Report</label><input type="text" id="report_date" value="27 June 2026"></div>
+        <div class="field"><label>OC No.</label><input type="text" id="oc_no" placeholder="BD-2026-XXX"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Farm Name</label><input type="text" id="farm_name" value="Naipan Farm2 (H3)"></div>
+        <div class="field"><label>Engineer</label><input type="text" id="engineer" value="Theerachai Pengsan"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="card">
+    <div class="card-header">📊 Progress — Electrical Installation</div>
+    <div class="card-body">
+      <div class="progress-wrap">
+        <div class="progress-row">
+          <input type="range" id="progress_pct" min="0" max="100" step="1" value="0" oninput="updateProgress(this.value)">
+          <div class="pct-badge" id="pct_label">0%</div>
+        </div>
+        <div class="progress-bar-preview"><div class="progress-bar-fill" id="pct_bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photos - 10 max -->
+  <div class="card">
+    <div class="card-header">📸 รูปภาพ Progress (สูงสุด 10 รูป)</div>
+    <div class="card-body">
+      <div class="photo-zone" id="dropZone"
+           onclick="document.getElementById('photoInput').click()"
+           ondrop="handleDrop(event)"
+           ondragover="handleDragOver(event)"
+           ondragleave="handleDragLeave(event)">
+        <input type="file" id="photoInput" accept="image/*" multiple onchange="handleFileSelect(event)">
+        <div class="upload-icon">📷</div>
+        <div class="upload-text"><strong>คลิกเพื่อเลือกรูป</strong> หรือลากมาวางที่นี่</div>
+        <div class="upload-limit">รองรับ JPG, PNG — สูงสุด 10 รูป • แต่ละรูปจะได้ Slide ของตัวเอง</div>
+      </div>
+
+      <div class="photo-grid" id="photoGrid"></div>
+
+      <div class="photo-count-bar">
+        <div class="photo-slots" id="photoSlots"></div>
+        <div class="photo-count-text" id="photoCount">0 / 10 รูป</div>
+      </div>
+
+      <!-- Slide map showing which slide each photo goes to -->
+      <div style="margin-top:16px">
+        <div style="font-size:12px;color:var(--bd-mid);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">การจัดวางใน Slides</div>
+        <div class="slide-map" id="slideMap">
+          <div class="slide-chip" id="chip_2"><div class="chip-num">Slide 2</div>รูปที่ 1</div>
+          <div class="slide-chip" id="chip_3"><div class="chip-num">Slide 3</div>รูปที่ 2</div>
+          <div class="slide-chip" id="chip_4"><div class="chip-num">Slide 4</div>รูปที่ 3</div>
+          <div class="slide-chip" id="chip_5"><div class="chip-num">Slide 5</div>รูปที่ 4</div>
+          <div class="slide-chip" id="chip_6"><div class="chip-num">Slide 6</div>รูปที่ 5</div>
+          <div class="slide-chip" id="chip_11"><div class="chip-num">+Slide</div>รูปที่ 6</div>
+          <div class="slide-chip" id="chip_12"><div class="chip-num">+Slide</div>รูปที่ 7</div>
+          <div class="slide-chip" id="chip_13"><div class="chip-num">+Slide</div>รูปที่ 8</div>
+          <div class="slide-chip" id="chip_14"><div class="chip-num">+Slide</div>รูปที่ 9</div>
+          <div class="slide-chip" id="chip_15"><div class="chip-num">+Slide</div>รูปที่ 10</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summarize -->
+  <div class="card">
+    <div class="card-header">📝 Summarize</div>
+    <div class="card-body">
+      <div class="ai-hint">
+        <span>💡</span>
+        <span>พิมพ์สั้นๆ ได้เลย เช่น "ติดตั้ง MDB เสร็จ 30%" — ระบบจะปรับเป็นประโยคสมบูรณ์ภาษาอังกฤษในรายงาน</span>
+      </div>
+      <div class="bullet-list" id="bulletList">
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <textarea placeholder="เช่น: ประชุมกับลูกค้าเรื่องวัสดุอุปกรณ์ระบบไฟฟ้า"></textarea>
+          <button class="remove-bullet" onclick="removeBullet(this)">✕</button>
+        </div>
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <textarea placeholder="เช่น: ช่างเริ่มงานติดตั้งวันที่ 21 มิ.ย. 2026"></textarea>
+          <button class="remove-bullet" onclick="removeBullet(this)">✕</button>
+        </div>
+      </div>
+      <button class="add-bullet-btn" onclick="addBullet()">+ เพิ่ม Bullet</button>
+    </div>
+  </div>
+
+  <button class="generate-btn" id="generateBtn" onclick="generateReport()">
+    <span>⚡</span> Generate Weekly Report
+  </button>
+  <div class="status-msg" id="statusMsg"></div>
+
+</div>
+
+<script>
+  let selectedFiles = [];
+
+  function updateProgress(val) {
+    document.getElementById('pct_label').textContent = val + '%';
+    document.getElementById('pct_bar').style.width = val + '%';
+  }
+
+  function handleFileSelect(e) { addFiles(Array.from(e.target.files)); e.target.value = ''; }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('drag-over');
+    addFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')));
+  }
+  function handleDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+  function handleDragLeave() { document.getElementById('dropZone').classList.remove('drag-over'); }
+
+  function addFiles(files) {
+    const remaining = 10 - selectedFiles.length;
+    files.slice(0, remaining).forEach(f => selectedFiles.push(f));
+    renderPhotos();
+  }
+
+  function renderPhotos() {
+    const grid = document.getElementById('photoGrid');
+    grid.innerHTML = '';
+
+    // Slide numbers: 1-5 → slides 2-6, 6-10 → new slides
+    const slideNums = [2,3,4,5,6,11,12,13,14,15];
+
+    selectedFiles.forEach((f, i) => {
+      const url = URL.createObjectURL(f);
+      const div = document.createElement('div');
+      div.className = 'photo-thumb';
+      div.innerHTML = `
+        <img src="${url}">
+        <div class="slide-label">Slide ${slideNums[i]}</div>
+        <button class="remove-btn" onclick="removePhoto(${i})">✕</button>`;
+      grid.appendChild(div);
+    });
+
+    // Slots bar
+    const slots = document.getElementById('photoSlots');
+    slots.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'slot' + (i < selectedFiles.length ? ' filled' : '');
+      slots.appendChild(s);
+    }
+    document.getElementById('photoCount').textContent = `${selectedFiles.length} / 10 รูป`;
+
+    // Update slide chips
+    const chipIds = ['chip_2','chip_3','chip_4','chip_5','chip_6','chip_11','chip_12','chip_13','chip_14','chip_15'];
+    chipIds.forEach((id, i) => {
+      const chip = document.getElementById(id);
+      if (chip) chip.classList.toggle('active', i < selectedFiles.length);
+    });
+  }
+
+  function removePhoto(idx) { selectedFiles.splice(idx, 1); renderPhotos(); }
+
+  function addBullet() {
+    const list = document.getElementById('bulletList');
+    if (list.children.length >= 5) return;
+    const div = document.createElement('div');
+    div.className = 'bullet-item';
+    div.innerHTML = `<div class="bullet-dot"></div>
+      <textarea placeholder="พิมพ์ bullet ที่นี่..."></textarea>
+      <button class="remove-bullet" onclick="removeBullet(this)">✕</button>`;
+    list.appendChild(div);
+  }
+  function removeBullet(btn) {
+    if (document.getElementById('bulletList').children.length <= 1) return;
+    btn.closest('.bullet-item').remove();
+  }
+
+  async function generateReport() {
+    const btn = document.getElementById('generateBtn');
+    const bullets = Array.from(document.querySelectorAll('#bulletList textarea'))
+      .map(t => t.value.trim()).filter(Boolean);
+    if (!bullets.length) { showStatus('error','⚠️ กรุณาใส่ Bullet อย่างน้อย 1 ข้อ'); return; }
+
+    const fd = new FormData();
+    fd.append('week_no', document.getElementById('week_no').value);
+    fd.append('report_date', document.getElementById('report_date').value);
+    fd.append('oc_no', document.getElementById('oc_no').value);
+    fd.append('farm_name', document.getElementById('farm_name').value);
+    fd.append('engineer', document.getElementById('engineer').value);
+    fd.append('progress_pct', document.getElementById('progress_pct').value);
+    fd.append('bullets', JSON.stringify(bullets));
+    selectedFiles.forEach((f, i) => fd.append(`photo_${String(i).padStart(2,'0')}`, f, f.name));
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> กำลังสร้าง Report...';
+    showStatus('loading', '<span class="spinner"></span> กำลังสร้าง PPTX — รอสักครู่...');
+
+    try {
+      const resp = await fetch('http://localhost:7860/generate', { method:'POST', body:fd });
+      if (!resp.ok) { const e = await resp.json().catch(()=>({error:'Server error'})); throw new Error(e.error); }
+      const blob = await resp.blob();
+      const week = document.getElementById('week_no').value;
+      const farm = document.getElementById('farm_name').value.replace(/\s+/g,'_');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Weekly_Report_W${week}_${farm}.pptx`;
+      a.click();
+      showStatus('success', `✅ สร้าง Report สำเร็จ! — ${selectedFiles.length} รูป, ${bullets.length} Bullets`);
+    } catch(e) {
+      showStatus('error', `❌ ${e.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>⚡</span> Generate Weekly Report';
+    }
+  }
+
+  function showStatus(type, msg) {
+    const el = document.getElementById('statusMsg');
+    el.className = `status-msg ${type}`;
+    el.innerHTML = msg;
+  }
+
+  // Init slots
+  renderPhotos();
+</script>
+</body>
+</html>

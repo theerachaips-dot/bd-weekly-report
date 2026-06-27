@@ -1,0 +1,33 @@
+วิธี Deploy บน Render.com (ทำครั้งเดียว ~10 นาที)
+=====================================================
+
+ขั้นตอนที่ 1: สมัคร Render.com
+  - เปิด https://render.com
+  - กด "Get Started for Free"
+  - สมัครด้วย Email (ไม่ต้องใช้ GitHub)
+
+ขั้นตอนที่ 2: สร้าง Web Service ใหม่
+  - Login แล้วกด "New +" → "Web Service"
+  - เลือก "Deploy an existing image or use a public Git repository"
+    หรือเลือก "Upload files" (ถ้ามี option นี้)
+
+ขั้นตอนที่ 3: ใช้ Render CLI (แนะนำ)
+  Windows:
+    1. ดาวน์โหลด render CLI จาก https://render.com/docs/cli
+    2. เปิด Command Prompt ใน folder นี้
+    3. พิมพ์:  render deploy
+
+  Mac/Linux:
+    1. brew install render  (หรือดาวน์โหลดจาก https://render.com/docs/cli)
+    2. เปิด Terminal ใน folder นี้
+    3. พิมพ์:  render deploy
+
+ขั้นตอนที่ 4: รับ URL
+  - หลัง deploy สำเร็จ จะได้ URL เช่น:
+    https://bd-weekly-report.onrender.com
+  - เปิด URL นี้จากเครื่องไหนก็ได้
+
+หมายเหตุ:
+  - Free tier จะ sleep หลังไม่ใช้ 15 นาที
+  - ครั้งแรกที่เปิดอาจรอ 30-60 วินาที (wake up)
+  - ใช้งานปกติหลังจากนั้น
