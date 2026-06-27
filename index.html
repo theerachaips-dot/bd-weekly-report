@@ -317,7 +317,7 @@
     showStatus('loading', '<span class="spinner"></span> กำลังสร้าง PPTX — รอสักครู่...');
 
     try {
-      const resp = await fetch('http://localhost:7860/generate', { method:'POST', body:fd });
+      const resp = await fetch('/generate', { method:'POST', body:fd });
       if (!resp.ok) { const e = await resp.json().catch(()=>({error:'Server error'})); throw new Error(e.error); }
       const blob = await resp.blob();
       const week = document.getElementById('week_no').value;
