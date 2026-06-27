@@ -12,7 +12,7 @@ TEMPLATE    = os.path.join(BASE_DIR, "template.pptx")
 SCRIPTS     = os.path.join(BASE_DIR, "pptx_scripts")
 
 def run(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=SCRIPTS)
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
 
 def do_generate(data, image_files, output_path):
     work = tempfile.mkdtemp(prefix="bd_")
@@ -22,7 +22,7 @@ def do_generate(data, image_files, output_path):
 
     try:
         shutil.copy(TEMPLATE, f"{work}/template.pptx")
-        run(f'"{py}" "{SCRIPTS}/office/unpack.py" "{work}/template.pptx" "{unp}/"')
+        run(f'cd "{SCRIPTS}/office" && "{py}" unpack.py "{work}/template.pptx" "{unp}/"')
 
         week_no      = data.get("week_no", "")
         report_date  = data.get("report_date", "")
@@ -104,8 +104,8 @@ def do_generate(data, image_files, output_path):
             s9 = s9.replace(o2, bullets[1] if len(bullets)>1 else "")
             open(f"{unp}/ppt/slides/slide9.xml","w").write(s9)
 
-        run(f'"{py}" "{SCRIPTS}/clean.py" "{unp}/"')
-        r = run(f'"{py}" "{SCRIPTS}/office/pack.py" "{unp}/" "{out}" --original "{work}/template.pptx" --validate false')
+        run(f'cd "{SCRIPTS}" && "{py}" clean.py "{unp}/"')
+        r = run(f'cd "{SCRIPTS}/office" && "{py}" pack.py "{unp}/" "{out}" --original "{work}/template.pptx" --validate false')
         if r.returncode != 0:
             return False, r.stderr
         shutil.copy(out, output_path)
