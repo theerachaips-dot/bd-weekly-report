@@ -22,7 +22,7 @@ def do_generate(data, image_files, output_path):
 
     try:
         shutil.copy(TEMPLATE, f"{work}/template.pptx")
-        run(f'cd "{SCRIPTS}/office" && "{py}" unpack.py "{work}/template.pptx" "{unp}/"')
+        run(f'PYTHONPATH="{SCRIPTS}/office" "{py}" "{SCRIPTS}/office/unpack.py" "{work}/template.pptx" "{unp}/"')
 
         week_no      = data.get("week_no", "")
         report_date  = data.get("report_date", "")
