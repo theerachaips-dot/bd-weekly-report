@@ -12,7 +12,7 @@ TEMPLATE    = os.path.join(BASE_DIR, "template.pptx")
 SCRIPTS     = os.path.join(BASE_DIR, "pptx_scripts")
 
 def run(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=SCRIPTS)
 
 def do_generate(data, image_files, output_path):
     work = tempfile.mkdtemp(prefix="bd_")
